@@ -1,0 +1,171 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Life Lab — Conway's Game of Life</title>
+  <meta name="description" content="Infinite-board Conway's Game of Life simulator with object detection, tracking, heatmaps and run reports." />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 3 3'%3E%3Crect width='3' height='3' fill='%230e110f'/%3E%3Cpath fill='%23c8f26b' d='M1 0h1v1H1zM2 1h1v1H2zM0 2h3v1H0z'/%3E%3C/svg%3E" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <svg viewBox="0 0 3 3" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M1 0h1v1H1zM2 1h1v1H2zM0 2h3v1H0z"/></svg>
+      <span>Life Lab</span>
+    </div>
+    <div class="readouts">
+      <div><span class="lbl">Gen</span><span id="r-gen" class="num">0</span></div>
+      <div><span class="lbl">Pop</span><span id="r-pop" class="num">0</span></div>
+      <div><span class="lbl">Objects</span><span id="r-obj" class="num">0</span></div>
+      <div><span class="lbl">Speed</span><span id="r-gps" class="num">10/s</span></div>
+      <div id="r-state" class="chip">Empty</div>
+    </div>
+    <button id="btn-report" class="btn primary">Report</button>
+  </header>
+
+  <main class="layout">
+    <section class="stage" id="stage">
+      <canvas id="board" aria-label="Game of Life board"></canvas>
+      <div class="hud hud-tl" id="hud-tool">Draw</div>
+      <div class="hud hud-br" id="hud-zoom">zoom</div>
+      <canvas id="minimap" width="180" height="120" title="Minimap — click to jump"></canvas>
+      <div class="focus-card" id="focus-card" hidden>
+        <div class="fc-head"><strong id="fc-name">—</strong><button class="x" id="fc-close" aria-label="Stop focusing">×</button></div>
+        <dl id="fc-body"></dl>
+        <label class="check"><input type="checkbox" id="fc-dim" checked /> Dim everything else</label>
+        <label class="check"><input type="checkbox" id="fc-follow" checked /> Follow and auto-zoom</label>
+      </div>
+    </section>
+
+    <aside class="panel">
+      <details open>
+        <summary>Run</summary>
+        <div class="row">
+          <button id="btn-play" class="btn primary wide" title="Space">Play</button>
+          <button id="btn-back" class="btn" title="← step back">◀ Step</button>
+          <button id="btn-step" class="btn" title="→ step">Step ▶</button>
+        </div>
+        <label class="slider">Generations / second <span id="gps-val">10</span>
+          <input type="range" id="speed" min="0" max="100" value="33" />
+        </label>
+        <div class="row">
+          <input type="number" id="run-n" value="100" min="1" step="1" aria-label="Generations to run" />
+          <button id="btn-run-n" class="btn">Run N</button>
+          <button id="btn-stable" class="btn" title="Run at max speed until the board settles">Until stable</button>
+        </div>
+        <div class="row">
+          <button id="btn-reset" class="btn wide" title="Go back to generation 0">Reset to start</button>
+          <button id="btn-clear" class="btn danger">Clear</button>
+        </div>
+      </details>
+
+      <details open>
+        <summary>Board</summary>
+        <div class="seg" role="group" aria-label="Tool">
+          <button data-tool="draw" class="on" title="D">Draw</button>
+          <button data-tool="pan" title="P">Pan</button>
+          <button data-tool="select" title="S">Select</button>
+          <button data-tool="stamp" title="Place a pattern">Stamp</button>
+        </div>
+        <div class="row">
+          <button id="btn-fit" class="btn" title="F">Fit</button>
+          <button id="btn-heat" class="btn toggle" title="H">Heatmap</button>
+          <button id="btn-color" class="btn toggle" title="C">Color types</button>
+          <button id="btn-grid" class="btn toggle on" title="G">Grid</button>
+        </div>
+        <p class="hint">Right-drag or middle-drag pans. Scroll to zoom. In Select, click an object to focus on it.</p>
+      </details>
+
+      <details open>
+        <summary>Starting position</summary>
+        <div class="row">
+          <label class="mini">Size <input type="number" id="soup-size" value="64" min="4" max="1000" /></label>
+          <label class="mini">Density <input type="number" id="soup-density" value="0.35" min="0.01" max="1" step="0.01" /></label>
+          <button id="btn-soup" class="btn">Random soup</button>
+        </div>
+        <div class="row">
+          <select id="pattern-select" aria-label="Pattern library"></select>
+          <button id="btn-rotate" class="btn" title="R">Rotate</button>
+        </div>
+        <textarea id="rle" rows="4" spellcheck="false" placeholder="Paste RLE or plaintext from LifeWiki…"></textarea>
+        <div class="row">
+          <button id="btn-import" class="btn">Load RLE</button>
+          <button id="btn-export" class="btn">Board → RLE</button>
+          <button id="btn-share" class="btn">Copy link</button>
+        </div>
+        <div class="row">
+          <input type="text" id="snap-name" placeholder="Snapshot name" />
+          <button id="btn-snap" class="btn">Save</button>
+        </div>
+        <ul id="snap-list" class="snaps"></ul>
+      </details>
+
+      <details open>
+        <summary>Object tally</summary>
+        <div class="tally-sum" id="tally-sum"></div>
+        <div class="table-wrap">
+          <table class="tally">
+            <thead><tr><th>Object</th><th>Type</th><th class="n">Now</th><th class="n">Ever</th></tr></thead>
+            <tbody id="tally-body"></tbody>
+          </table>
+        </div>
+        <p class="hint">Click a row to focus the nearest one. “Ever” counts each object once when it first appears.</p>
+      </details>
+
+      <details>
+        <summary>Population</summary>
+        <canvas id="spark" width="300" height="70"></canvas>
+      </details>
+      <details>
+        <summary>Shortcuts</summary>
+        <ul class="keys">
+          <li><kbd>Space</kbd> play / pause</li><li><kbd>→</kbd> step, <kbd>←</kbd> step back</li>
+          <li><kbd>[</kbd> <kbd>]</kbd> slower / faster</li><li><kbd>D</kbd> <kbd>P</kbd> <kbd>S</kbd> draw, pan, select</li>
+          <li><kbd>F</kbd> fit, <kbd>H</kbd> heatmap, <kbd>C</kbd> colors, <kbd>G</kbd> grid</li>
+          <li><kbd>R</kbd> rotate stamp, <kbd>Esc</kbd> unfocus</li>
+        </ul>
+      </details>
+    </aside>
+  </main>
+
+  <div class="modal" id="report" hidden role="dialog" aria-modal="true" aria-labelledby="rep-title">
+    <div class="modal-box">
+      <div class="modal-head">
+        <h2 id="rep-title">Run report</h2>
+        <div class="row">
+          <button id="rep-json" class="btn">JSON</button>
+          <button id="rep-csv" class="btn">CSV</button>
+          <button id="rep-png" class="btn">Heatmap PNG</button>
+          <button id="rep-print" class="btn">Print</button>
+          <button id="rep-close" class="btn">Close</button>
+        </div>
+      </div>
+      <div class="kpis" id="rep-kpis"></div>
+      <div class="rep-grid">
+        <figure>
+          <figcaption>Heatmap: how many generations each cell was alive</figcaption>
+          <canvas id="rep-heat" width="640" height="440"></canvas>
+          <div class="legend"><span>rare</span><i></i><span>always</span></div>
+        </figure>
+        <figure>
+          <figcaption>Population over time</figcaption>
+          <canvas id="rep-pop" width="640" height="220"></canvas>
+          <figcaption>Objects by type</figcaption>
+          <div id="rep-types" class="bars"></div>
+        </figure>
+      </div>
+      <h3>Every object seen</h3>
+      <div class="table-wrap tall">
+        <table class="tally"><thead><tr><th>Object</th><th>Type</th><th class="n">Period</th><th class="n">Now</th><th class="n">Ever</th><th class="n">Share</th></tr></thead><tbody id="rep-body"></tbody></table>
+      </div>
+    </div>
+  </div>
+  <div class="toast" id="toast" hidden></div>
+
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>
