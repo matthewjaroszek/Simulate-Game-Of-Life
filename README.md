@@ -37,40 +37,6 @@ python3 -m http.server 8000
 ```
 (or `npx serve .`)
 
-## Put it on GitHub
-Extract the zip into your empty repo folder so that `index.html` sits at the top level, then:
-```bash
-git add .
-git commit -m "Life Lab: Game of Life simulator"
-git branch -M main
-git remote add origin git@github.com:YOUR_USER/YOUR_REPO.git   # skip if already set
-git push -u origin main
-```
-
-## Host on Cloudflare Pages (free)
-1. Go to the Cloudflare dashboard → **Workers & Pages** → **Create** → **Pages** → **Connect to Git**.
-2. Pick your repo and the `main` branch.
-3. Build settings: **Framework preset: None**, **Build command: (leave empty)**, **Build output directory: `/`**.
-4. Click **Save and Deploy**. You'll get a `your-project.pages.dev` URL in about a minute.
-   Every `git push` to `main` redeploys automatically.
-
-(Cloudflare's newer UI may steer you toward "Workers". If so, choose the Pages / "static assets" option, or
-in the Workers flow set no build command and the assets directory to `.`.)
-
-### Use your own domain
-- **Domain already on Cloudflare (nameservers point to Cloudflare):** Pages project → **Custom domains** →
-  **Set up a custom domain** → enter `life.yourdomain.com` (or the apex `yourdomain.com`). Cloudflare adds the DNS record for you.
-- **Domain at another registrar:** either move its nameservers to Cloudflare (Add a site in the dashboard, then
-  change nameservers at the registrar), or for a subdomain just add a **CNAME** record at your registrar:
-  `life` → `your-project.pages.dev`, then add the same domain under **Custom domains** in Pages.
-- HTTPS certificates are issued automatically; it can take a few minutes to go live.
-
-### No GitHub? Direct upload
-Pages → **Create** → **Upload assets** → drag the extracted folder in. Or with the CLI:
-```bash
-npx wrangler pages deploy . --project-name life-lab
-```
-
 ## Tuning
 Settings that change behaviour are constants at the top of the files:
 - `js/objects.js` → `CONFIG`: `MERGE_DIST` (how close cells must be to count as one object), `CLASSIFY_GENS`,
@@ -91,5 +57,15 @@ The board end type uses exact hashing of the whole board (finds still and period
 (finds endings where gliders or other spaceships fly away forever, which never repeat exactly).
 
 ## Shortcuts
-Space play/pause · → step · ← step back · [ ] speed · D draw · P pan · S select · F fit · H heatmap ·
-C color by type · G grid · R rotate stamp · Esc unfocus. Right- or middle-drag pans, scroll zooms.
+Space play/pause 
+→ step 
+← step back 
+[ ] speed 
+D draw 
+P pan 
+S select 
+F fit 
+H heatmap 
+C color by type 
+G grid 
+R rotate stamp 
