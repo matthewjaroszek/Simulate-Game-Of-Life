@@ -57,15 +57,15 @@ The board end type uses exact hashing of the whole board (finds still and period
 (finds endings where gliders or other spaceships fly away forever, which never repeat exactly).
 
 ## Shortcuts
-Space play/pause 
-→ step 
-← step back 
-[ ] speed 
-D draw 
-P pan 
-S select 
-F fit 
-H heatmap 
-C color by type 
-G grid 
-R rotate stamp 
+Space play/pause  
+→ step  
+← step back  
+[ ] speed  
+D draw  
+P pan  
+S select  
+F fit  
+H heatmap  
+C color by type  
+G grid  
+R rotate stamp  
